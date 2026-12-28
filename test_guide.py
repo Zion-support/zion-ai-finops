@@ -36,11 +36,17 @@ class FinOpsGuide(unittest.TestCase):
                 self.assertTrue(any(t=="link" and a.get("rel")=="canonical" and a.get("href")==canonical(locale) for t,a in nodes))
                 alts = {a.get("hreflang"):a.get("href") for t,a in nodes if t=="link" and a.get("rel")=="alternate"}
                 self.assertEqual(alts,{**{v:canonical(k) for k,v in LANGS.items()},"x-default":BASE})
-                nav = {a.get("hreflang"):urljoin(canonical(locale),a.get("href","")) for t,a in nodes if t=="a" and a.get("hreflang") in LANGS.values() and a.get("lang")}
+                nav = {a.get("hreflang"):urljoin(canonical(locale),a.get("href","")) for t,a in nodes if t=="a" and a.get("hreflang") in LANGS.values() and a.get("lang") and a.get("id")!="model-cost-link"}
                 self.assertEqual(nav,{v:canonical(k) for k,v in LANGS.items()})
                 self.assertEqual(sum(t=="a" and a.get("aria-current")=="page" for t,a in nodes),1)
                 for target in (f"/{locale}/discovery/#dq",f"/{locale}/zion-ai-observability/#task-example",f"/{locale}/ai-governance-checklist/"):
                     self.assertIn(target,links)
+                target = "https://ziontechgroup.com/ai-model-cost-calculator/" + ("" if locale == "en" else "?lang=" + ("pt-br" if locale == "pt" else locale))
+                self.assertEqual([a for t,a in nodes if t=="a" and a.get("id")=="model-cost-link"],
+                                 [{"class":"button alt","id":"model-cost-link","href":target,"lang":lang,"hreflang":lang}])
+                readme = (ROOT / "README.md").read_text(encoding="utf-8")
+                self.assertIn(target,readme)
+                self.assertNotIn("40–70%",readme)
                 self.assertIn("#main",links)
                 self.assertIn("a:focus-visible",html)
                 self.assertFalse(any(t in {"script","iframe","form"} for t,_ in nodes))
